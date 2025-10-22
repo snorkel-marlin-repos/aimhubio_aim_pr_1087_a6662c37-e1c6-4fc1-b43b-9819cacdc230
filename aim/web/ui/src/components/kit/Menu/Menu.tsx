@@ -22,10 +22,10 @@ function Menu({
     React.useState<string>(defaultActiveItemKey);
 
   const onClickItem = React.useCallback(
-    (key: string, name: string) => {
+    (key: string) => {
       setActiveItemKey(key);
       if (onChangeActiveItem) {
-        onChangeActiveItem(key, name);
+        onChangeActiveItem(key);
       }
     },
     [onChangeActiveItem, setActiveItemKey],

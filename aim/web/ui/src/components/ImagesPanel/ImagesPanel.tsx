@@ -1,8 +1,6 @@
 import React from 'react';
 import { isEmpty } from 'lodash-es';
 
-import { Dialog } from '@material-ui/core';
-
 import ImagesSet from 'components/ImagesSet/ImagesSet';
 import BusyLoaderWrapper from 'components/BusyLoaderWrapper/BusyLoaderWrapper';
 import ChartLoader from 'components/ChartLoader/ChartLoader';
@@ -10,15 +8,12 @@ import EmptyComponent from 'components/EmptyComponent/EmptyComponent';
 import ImagesExploreRangePanel from 'components/ImagesExploreRangePanel';
 import { Text } from 'components/kit';
 import ChartPopover from 'components/ChartPanel/ChartPopover/ChartPopover';
-import { throttle } from 'components/Table/utils';
-import ImageFullViewPopover from 'components/ImageFullViewPopover';
 
 import { ResizeModeEnum } from 'config/enums/tableEnums';
 import {
   batchSendDelay,
   imageFixedHeight,
 } from 'config/imagesConfigs/imagesConfig';
-import { ImageAlignmentEnum } from 'config/enums/imageEnums';
 
 import imagesURIModel from 'services/models/imagesExplore/imagesURIModel';
 
@@ -50,13 +45,8 @@ function ImagesPanel({
   resizeMode,
   tooltip,
   focusedState,
-  imageProperties,
   onActivePointChange,
-  tableHeight,
 }: IImagesPanelProps): React.FunctionComponentElement<React.ReactNode> {
-  const [hoveredImageKey, setHoveredImageKey] = React.useState<string>('');
-  const [imageFullMode, setImageFullMode] = React.useState<boolean>(false);
-  const [imageFullModeData, setImageFullModeData] = React.useState<any>('');
   const [activePointRect, setActivePointRect] = React.useState<{
     top: number;
     bottom: number;
@@ -73,11 +63,10 @@ function ImagesPanel({
   function addUriToList(blobUrl: string) {
     if (!imagesURIModel.getState()[blobUrl]) {
       blobUriArray.current.push(blobUrl);
-      getBatch();
     }
   }
 
-  const getBatch = throttle(() => {
+  function onScroll() {
     if (timeoutID.current) {
       window.clearTimeout(timeoutID.current);
     }
@@ -90,7 +79,7 @@ function ImagesPanel({
         });
       }
     }, batchSendDelay);
-  }, batchSendDelay);
+  }
 
   function onListScroll({ scrollOffset }: { scrollOffset: number }): void {
     if (Math.abs(scrollOffset - scrollTopOffset.current) > window.innerHeight) {
@@ -104,34 +93,25 @@ function ImagesPanel({
 
   function closePopover(): void {
     if (!focusedState?.active) {
-      syncHoverState({ activePoint: null });
+      setActivePointRect(null);
     }
-    setHoveredImageKey('');
   }
 
   function onMouseOver(e: React.MouseEvent<HTMLDivElement>): void {
-    if (e?.target) {
+    if (e?.target && !focusedState?.active) {
       e.stopPropagation();
-      const targetElem = e.target as Element;
-      const closestImageNode = targetElem.closest(
+      const closestImageNode = (e.target as Element).closest(
         '.ImagesSet__container__imagesBox__imageBox__image',
       );
       if (closestImageNode) {
         const imageKey = closestImageNode.getAttribute('data-key');
         const imageSeqKey = closestImageNode.getAttribute('data-seqkey');
         const pointRect = closestImageNode.getBoundingClientRect();
-        if (
-          pointRect &&
-          (focusedState.key !== imageKey || activePointRect === null) &&
-          !focusedState?.active
-        ) {
+        if (pointRect && focusedState.key !== imageKey) {
           syncHoverState({
             activePoint: { pointRect, key: imageKey, seqKey: imageSeqKey },
           });
         }
-        setHoveredImageKey(imageKey as string);
-      } else {
-        closePopover();
       }
     }
   }
@@ -148,7 +128,7 @@ function ImagesPanel({
     } else {
       setActivePointRect(null);
     }
-  }, [setActivePointRect]);
+  }, [setActivePointRect, activePointRef.current, containerRef.current]);
 
   const syncHoverState = React.useCallback(
     (args: any): void => {
@@ -164,10 +144,6 @@ function ImagesPanel({
       // on MouseLeave
       else {
         setActivePointRect(null);
-        // TODO remove after implementing active focusedState logic
-        if (onActivePointChange) {
-          onActivePointChange({ key: null }, focusedStateActive);
-        }
       }
     },
     [onActivePointChange, setActivePointRect, setActiveElemPos],
@@ -176,13 +152,13 @@ function ImagesPanel({
   const imagesSetKey = React.useMemo(
     () => Date.now(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      imagesData,
-      imageWrapperOffsetHeight,
-      imageWrapperOffsetWidth,
-      imageProperties,
-    ],
+    [imagesData, imageWrapperOffsetHeight, imageWrapperOffsetWidth],
   );
+
+  React.useEffect(() => {
+    onScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blobUriArray.current]);
 
   React.useEffect(() => {
     document.addEventListener('mouseover', closePopover);
@@ -200,7 +176,6 @@ function ImagesPanel({
 
       imagesURIModel.init();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -208,7 +183,7 @@ function ImagesPanel({
       isLoading={isLoading}
       className='ImagesExplore__loader'
       height='100%'
-      loaderComponent={<ChartLoader controlsCount={2} />}
+      loaderComponent={<ChartLoader controlsCount={0} />}
     >
       {panelResizing ? (
         <div className='ImagesPanel__Container__resizing'>
@@ -236,33 +211,16 @@ function ImagesPanel({
                 >
                   <ImagesSet
                     data={imagesData}
-                    onScroll={() => null}
+                    onScroll={onScroll}
                     onListScroll={onListScroll}
                     addUriToList={addUriToList}
                     imagesSetKey={imagesSetKey}
                     imageSetWrapperHeight={imageWrapperOffsetHeight - 48}
                     imageSetWrapperWidth={imageWrapperOffsetWidth}
-                    imageHeight={
-                      imageProperties?.alignmentType ===
-                      ImageAlignmentEnum.Height
-                        ? (imageWrapperOffsetHeight *
-                            imageProperties?.imageSize) /
-                          100
-                        : imageProperties?.alignmentType ===
-                          ImageAlignmentEnum.Width
-                        ? (imageWrapperOffsetWidth *
-                            imageProperties?.imageSize) /
-                          100
-                        : imageFixedHeight
-                    }
+                    imageHeight={imageFixedHeight}
                     focusedState={focusedState}
                     syncHoverState={syncHoverState}
                     orderedMap={orderedMap}
-                    hoveredImageKey={hoveredImageKey}
-                    setImageFullMode={setImageFullMode}
-                    setImageFullModeData={setImageFullModeData}
-                    imageProperties={imageProperties}
-                    tableHeight={tableHeight}
                   />
                 </div>
                 <ChartPopover
@@ -299,19 +257,6 @@ function ImagesPanel({
               />
             )}
           </div>
-          <Dialog
-            onClose={() => setImageFullMode(!imageFullMode)}
-            aria-labelledby='customized-dialog-title'
-            className='ImagesPanel__Container__imageFullViewPopup'
-            open={imageFullMode}
-          >
-            <ImageFullViewPopover
-              imageRendering={imageProperties?.imageRendering}
-              imageData={imageFullModeData}
-              tooltipContent={tooltip?.content}
-              handleClose={() => setImageFullMode(!imageFullMode)}
-            />
-          </Dialog>{' '}
         </>
       )}
     </BusyLoaderWrapper>

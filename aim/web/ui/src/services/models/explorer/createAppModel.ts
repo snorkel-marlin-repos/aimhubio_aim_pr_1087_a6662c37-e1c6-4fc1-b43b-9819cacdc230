@@ -445,22 +445,6 @@ function createAppModel({
       }
     }
 
-    function abortRequest(): void {
-      if (metricsRequestRef) {
-        metricsRequestRef.abort();
-      }
-
-      model.setState({
-        requestIsPending: false,
-      });
-
-      onModelNotificationAdd({
-        id: Date.now(),
-        severity: 'info',
-        message: 'Request has been cancelled',
-      });
-    }
-
     function getMetricsData(shouldUrlUpdate?: boolean): {
       call: () => Promise<void>;
       abort: () => void;
@@ -517,7 +501,7 @@ function createAppModel({
               );
               const runData = await getRunData(stream);
               updateData(runData);
-            } catch (ex: Error | any) {
+            } catch (ex: any) {
               if (ex.name === 'AbortError') {
                 // Abort Error
               } else {
@@ -930,16 +914,15 @@ function createAppModel({
       const { data, params, highLevelParams, contexts } = processData(
         model.getState()?.rawData as ISequence<IMetricTrace>[],
       );
-      const sortedParams = params.concat(highLevelParams).sort();
       const groupingSelectOptions = [
         ...getGroupingSelectOptions({
-          params: sortedParams,
+          params: params.concat(highLevelParams).sort(),
           contexts,
         }),
       ];
       tooltipData = getTooltipData({
         processedData: data,
-        paramKeys: sortedParams,
+        paramKeys: params,
         groupingSelectOptions,
         groupingItems: ['color', 'stroke', 'chart'],
         model,
@@ -1007,16 +990,15 @@ function createAppModel({
       if (configData) {
         setAggregationEnabled({ model, appName });
       }
-      const sortedParams = params.concat(highLevelParams).sort();
       const groupingSelectOptions = [
         ...getGroupingSelectOptions({
-          params: sortedParams,
+          params: params.concat(highLevelParams).sort(),
           contexts,
         }),
       ];
       tooltipData = getTooltipData({
         processedData: data,
-        paramKeys: sortedParams,
+        paramKeys: params,
         groupingSelectOptions,
         groupingItems: ['color', 'stroke', 'chart'],
         model,
@@ -1698,7 +1680,6 @@ function createAppModel({
       initialize,
       getAppConfigData,
       getMetricsData,
-      abortRequest,
       getDataAsTableRows,
       setDefaultAppConfigData,
       setComponentRefs: setModelComponentRefs,
@@ -1968,22 +1949,6 @@ function createAppModel({
         return getRunsData();
       }
 
-      function abortRequest(): void {
-        if (runsRequestRef) {
-          runsRequestRef.abort();
-        }
-
-        model.setState({
-          requestIsPending: false,
-        });
-
-        onModelNotificationAdd({
-          id: Date.now(),
-          severity: 'info',
-          message: 'Request has been cancelled',
-        });
-      }
-
       function getRunsData(
         shouldUrlUpdate?: boolean,
         isInitial = true,
@@ -1991,9 +1956,9 @@ function createAppModel({
         call: () => Promise<void>;
         abort: () => void;
       } {
-        if (runsRequestRef) {
-          runsRequestRef.abort();
-        }
+        // if (runsRequestRef) {
+        //   runsRequestRef.abort();
+        // }
         // isInitial: true --> when search button clicked or data is loading at the first time
         const modelState = prepareModelStateToCall(isInitial);
         const configData = modelState?.config;
@@ -2003,7 +1968,7 @@ function createAppModel({
 
         liveUpdateInstance?.stop().then();
 
-        runsRequestRef = runsService.getRunsData(
+        const { call, abort } = runsService.getRunsData(
           query,
           pagination?.limit,
           pagination?.offset,
@@ -2016,7 +1981,7 @@ function createAppModel({
         return {
           call: async () => {
             try {
-              const stream = await runsRequestRef.call((detail) =>
+              const stream = await call((detail) =>
                 exceptionHandler({ detail, model }),
               );
               let gen = adjustable_reader(stream as ReadableStream<any>);
@@ -2084,11 +2049,11 @@ function createAppModel({
               if (ex.name === 'AbortError') {
                 // Abort Error
               } else {
-                console.log('Unhandled error: ', ex);
+                console.log('Unhandled error: ');
               }
             }
           },
-          abort: runsRequestRef.abort,
+          abort,
         };
       }
 
@@ -2512,12 +2477,6 @@ function createAppModel({
         return { rows, sameValueColumns };
       }
 
-      function onModelNotificationAdd<N>(
-        notification: N & INotification,
-      ): void {
-        onNotificationAdd({ notification, model });
-      }
-
       function getLastRunsData(
         lastRow: any,
       ): { call: () => Promise<void>; abort: () => void } | undefined {
@@ -2701,7 +2660,6 @@ function createAppModel({
         destroy,
         initialize,
         getRunsData,
-        abortRequest,
         getLastRunsData,
         onExportTableData,
         onNotificationDelete: onModelNotificationDelete,
@@ -2877,22 +2835,6 @@ function createAppModel({
         if (configData) {
           setModelData(newData, configData);
         }
-      }
-
-      function abortRequest(): void {
-        if (runsRequestRef) {
-          runsRequestRef.abort();
-        }
-
-        model.setState({
-          requestIsPending: false,
-        });
-
-        onModelNotificationAdd({
-          id: Date.now(),
-          severity: 'info',
-          message: 'Request has been cancelled',
-        });
       }
 
       function getParamsData(shouldUrlUpdate?: boolean): {
@@ -3305,16 +3247,16 @@ function createAppModel({
       ): void {
         const { data, params, highLevelParams, metricsColumns } =
           processData(rawData);
-        const sortedParams = params.concat(highLevelParams).sort();
+
         const groupingSelectOptions = [
           ...getGroupingSelectOptions({
-            params: sortedParams,
+            params: params.concat(highLevelParams).sort(),
           }),
         ];
 
         tooltipData = getTooltipData({
           processedData: data,
-          paramKeys: sortedParams,
+          paramKeys: params,
           groupingSelectOptions,
           groupingItems: ['color', 'stroke', 'chart'],
           model,
@@ -3687,15 +3629,14 @@ function createAppModel({
         const { data, params, highLevelParams, metricsColumns } = processData(
           model.getState()?.rawData as IRun<IParamTrace>[],
         );
-        const sortedParams = params.concat(highLevelParams).sort();
         const groupingSelectOptions = [
           ...getGroupingSelectOptions({
-            params: sortedParams,
+            params: params.concat(highLevelParams).sort(),
           }),
         ];
         tooltipData = getTooltipData({
           processedData: data,
-          paramKeys: sortedParams,
+          paramKeys: params,
           groupingSelectOptions,
           groupingItems: ['color', 'stroke', 'chart'],
           model,
@@ -3845,7 +3786,6 @@ function createAppModel({
         initialize,
         getAppConfigData,
         getParamsData,
-        abortRequest,
         setDefaultAppConfigData,
         updateModelData,
         onActivePointChange,

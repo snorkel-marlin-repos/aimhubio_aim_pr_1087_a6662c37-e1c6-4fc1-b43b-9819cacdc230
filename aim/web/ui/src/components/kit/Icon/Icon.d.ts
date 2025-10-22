@@ -97,6 +97,4 @@ export type IconName =
   | 'sort-arrow-down'
   | 'live-demo'
   | 'co'
-  | 'full-docs'
-  | 'image-explorer'
-  | 'image-properties';
+  | 'full-docs';

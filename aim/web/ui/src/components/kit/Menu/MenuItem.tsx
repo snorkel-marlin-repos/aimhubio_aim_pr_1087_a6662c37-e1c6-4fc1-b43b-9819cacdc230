@@ -48,26 +48,24 @@ function MenuItem({
       isActive: active,
       isOpen: open,
     };
-  }, [activeItemKey, id, parentId, name]);
+  }, [activeItemKey, id, parentId]);
 
   const onClickItem = React.useCallback(
     (event) => {
       event.stopPropagation();
-      event.stopPropagation();
       let key = generateKeyWithParent(parentId, id);
-      let callbackName = name;
+
       // if the item has children, activate first child
       if (children?.length) {
         key += `.${children[0].id}`;
-        callbackName = children[0].name;
       }
 
       // ensure that clicked item is not active yet
       if (key !== activeItemKey) {
-        onClickOpen(key, callbackName);
+        onClickOpen(key);
       }
     },
-    [onClickOpen, parentId, id, name, children, activeItemKey],
+    [onClickOpen, parentId, id, children, activeItemKey],
   );
 
   return (
@@ -92,9 +90,9 @@ function MenuItem({
       >
         <div>
           <Text
-            size={14}
+            size={isOpen || isActive ? 14 : 12}
             tint={isActive ? 100 : 80}
-            weight={600}
+            weight={isOpen || isActive ? 600 : 500}
             color={isActive ? 'info' : 'primary'}
           >
             {name}
