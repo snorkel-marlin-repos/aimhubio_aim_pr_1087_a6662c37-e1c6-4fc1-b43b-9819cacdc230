@@ -1,9 +1,6 @@
 import React from 'react';
-import classNames from 'classnames';
 
 import { Skeleton } from '@material-ui/lab';
-
-import { Button, Icon } from 'components/kit';
 
 import { batchCollectDelay } from 'config/imagesConfigs/imagesConfig';
 
@@ -17,10 +14,6 @@ const ImageBox = ({
   imageHeight,
   focusedState,
   syncHoverState,
-  hoveredImageKey,
-  setImageFullMode,
-  setImageFullModeData,
-  imageProperties,
 }: any): React.FunctionComponentElement<React.ReactNode> => {
   const { format, blob_uri } = data;
 
@@ -33,6 +26,9 @@ const ImageBox = ({
     let subscription: any;
 
     if (blobData === null) {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
       if (imagesURIModel.getState()[blob_uri]) {
         setBlobData(imagesURIModel.getState()[blob_uri]);
       } else {
@@ -62,11 +58,6 @@ const ImageBox = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   });
 
-  function onImageFullSizeModeButtonClick(e: React.ChangeEvent<any>): void {
-    e.stopPropagation();
-    setImageFullMode(true);
-    setImageFullModeData(data);
-  }
   // TODO need to add focused image logic
   // function safeSyncHoverState(args: any): void {
   //   if (typeof syncHoverState === 'function') {
@@ -89,9 +80,7 @@ const ImageBox = ({
     <div key={index} className='ImagesSet__container__imagesBox__imageBox'>
       <div
         style={style}
-        className={`ImagesSet__container__imagesBox__imageBox__image ImagesSet__container__imagesBox__imageBox__image--${
-          imageProperties.imageRendering
-        } ${
+        className={`ImagesSet__container__imagesBox__imageBox__image ${
           focusedState.key === data.key
             ? focusedState?.active
               ? ' focus'
@@ -103,23 +92,7 @@ const ImageBox = ({
         // onClick={onClick}
       >
         {blobData ? (
-          <div className='ImagesSet__container__imagesBox__imageBox__imageWrapper'>
-            <img src={`data:image/${format};base64, ${blobData}`} alt='' />
-            <Button
-              withOnlyIcon
-              size='small'
-              className={classNames(
-                'ImagesSet__container__imagesBox__imageBox__imageWrapper__zoomIconWrapper',
-                {
-                  isHidden: !(hoveredImageKey === data.key),
-                },
-              )}
-              onClick={onImageFullSizeModeButtonClick}
-              color='inherit'
-            >
-              <Icon name='zoom-in' fontSize={14} />
-            </Button>
-          </div>
+          <img src={`data:image/${format};base64, ${blobData}`} alt='' />
         ) : (
           <Skeleton
             variant='rect'

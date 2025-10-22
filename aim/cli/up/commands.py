@@ -21,16 +21,7 @@ from aim.web.utils import ShellCommandException
                                                         writable=True))
 @click.option('--tf_logs', type=click.Path(exists=True, readable=True))
 @click.option('--dev', is_flag=True, default=False)
-@click.option('--ssl-keyfile', required=False, type=click.Path(exists=True,
-                                                               file_okay=True,
-                                                               dir_okay=False,
-                                                               readable=True))
-@click.option('--ssl-certfile', required=False, type=click.Path(exists=True,
-                                                                file_okay=True,
-                                                                dir_okay=False,
-                                                                readable=True))
-@click.option('--force-init', is_flag=True, default=False)
-def up(dev, host, port, workers, repo, tf_logs, ssl_keyfile, ssl_certfile, force_init):
+def up(dev, host, port, workers, repo, tf_logs):
     if dev:
         os.environ[AIM_ENV_MODE_KEY] = 'dev'
     else:
@@ -39,11 +30,7 @@ def up(dev, host, port, workers, repo, tf_logs, ssl_keyfile, ssl_certfile, force
     repo_path = clean_repo_path(repo) or Repo.default_repo_path()
     repo_status = Repo.check_repo_status(repo_path)
     if repo_status == RepoStatus.MISSING:
-        init_repo = None
-        if not force_init:
-            init_repo = click.confirm(f'\'{repo_path}\' is not a valid Aim repository. Do you want to initialize it?')
-        else:
-            init_repo = True
+        init_repo = click.confirm(f'\'{repo_path}\' is not a valid Aim repository. Do you want to initialize it?')
         if not init_repo:
             click.echo('To initialize repo please run the following command:')
             click.secho('aim init', fg='yellow')
@@ -100,13 +87,11 @@ def up(dev, host, port, workers, repo, tf_logs, ssl_keyfile, ssl_certfile, force
         click.style('Running Aim UI on repo `{}`'.format(repo_inst),
                     fg='yellow'))
 
-    scheme = 'https' if ssl_keyfile or ssl_certfile else 'http'
-
-    click.echo('Open {}://{}:{}'.format(scheme, host, port), err=True)
+    click.echo('Open http://{}:{}'.format(host, port))
     click.echo('Press Ctrl+C to exit')
 
     try:
-        server_cmd = build_uvicorn_command(host, port, workers, ssl_keyfile, ssl_certfile)
+        server_cmd = build_uvicorn_command(host, port, workers)
         exec_cmd(server_cmd, stream_output=True)
     except ShellCommandException:
         click.echo('Failed to run Aim UI. '

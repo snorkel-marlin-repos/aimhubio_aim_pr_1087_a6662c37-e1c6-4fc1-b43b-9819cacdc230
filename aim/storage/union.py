@@ -3,6 +3,7 @@ import logging
 import os
 import aimrocks
 
+import cachetools
 import cachetools.func
 
 from pathlib import Path
@@ -12,7 +13,7 @@ from aim.storage.container import Container
 from aim.storage.prefixview import PrefixView
 from aim.storage.rockscontainer import RocksContainer
 
-from typing import Dict, List, NamedTuple, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
 
 logger = logging.getLogger(__name__)
@@ -264,6 +265,11 @@ class RocksUnionSubContainer(RocksContainer):
     def __init__(self, container: 'RocksUnionContainer', domain: bytes):
         self._parent = container
         self.domain = domain
+
+        self._db = None
+        self._lock = None
+        self._lock_path: Optional[Path] = None
+        self._progress_path: Optional[Path] = None
 
     @property
     def writable_db(self) -> aimrocks.DB:
